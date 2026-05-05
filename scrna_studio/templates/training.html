@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="results-hero">
+    <div>
+        <p class="eyebrow">Agent 训练状态</p>
+        <h1>24 小时训练后台正在让 Agent 更会判断文件。</h1>
+        <p class="muted">训练目标是提升文件类型识别、分析路线选择和参数推荐，而不是把某篇文献的流程机械复制。</p>
+    </div>
+    <a class="primary-button" href="{{ url_for('analysis_page') }}">回到 Agent 上传入口</a>
+</section>
+
+<section class="grid metric-grid">
+    <article class="metric-card">
+        <span>运行状态</span>
+        <strong>{{ "运行中" if training_status.running else "未运行" }}</strong>
+        <small>{{ training_status.message }}</small>
+    </article>
+    <article class="metric-card">
+        <span>训练轮次</span>
+        <strong>{{ training_status.cycle or 0 }}</strong>
+        <small>持续更新</small>
+    </article>
+    <article class="metric-card">
+        <span>训练样本</span>
+        <strong>{{ training_status.samples or 0 }}</strong>
+        <small>文件 probe 级样本</small>
+    </article>
+    <article class="metric-card">
+        <span>验证准确率</span>
+        <strong>{{ training_status.accuracy if training_status.accuracy is not none else "待生成" }}</strong>
+        <small>router 分类准确率</small>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">数据入口</p>
+            <h2>公开数据和专有数据都可以持续喂给 Agent</h2>
+            <p class="muted">把文件放进对应类别子文件夹，下一轮训练会自动读取它们，用来提升文件识别、路线选择和参数推荐。</p>
+        </div>
+    </div>
+    <div class="download-grid">
+        {% for item in training_dataset_dirs %}
+        <article class="download-card">
+            <strong>{{ item.label }}</strong>
+            <span>{{ item.path }}</span>
+            <small>{{ item.hint }}</small>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">训练文件</p>
+            <h2>模型、历史和公开数据源目录</h2>
+        </div>
+    </div>
+    <div class="download-grid">
+        <article class="download-card">
+            <strong>模型路径</strong>
+            <span>{{ training_status.model_path }}</span>
+        </article>
+        <article class="download-card">
+            <strong>训练历史</strong>
+            <span>{{ training_status.history_path }}</span>
+        </article>
+        <article class="download-card">
+            <strong>预计结束时间</strong>
+            <span>{{ training_status.target_end_at or "未启动" }}</span>
+        </article>
+    </div>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">公开数据源</p>
+            <h2>训练参考的数据来源方向</h2>
+        </div>
+    </div>
+    <div class="resource-grid">
+        {% for item in training_sources %}
+        <article class="resource-card">
+            <div>
+                <strong>{{ item.name }}</strong>
+                <p>{{ item.use }}</p>
+            </div>
+            <a href="{{ item.url }}" target="_blank" rel="noreferrer">打开数据源</a>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">创新算法候选池</p>
+            <h2>训练时冒出来的“可以试试”的新路线</h2>
+            <p class="muted">这些想法不会直接改掉主流程，会先进入候选池，做 smoke test 后再决定是否接入网站。</p>
+        </div>
+    </div>
+    {% if innovation_ideas %}
+    <div class="resource-grid">
+        {% for idea in innovation_ideas %}
+        <article class="resource-card">
+            <div>
+                <strong>{{ idea.title }}</strong>
+                <p>{{ idea.idea }}</p>
+                <small>触发：{{ idea.trigger }} · 第 {{ idea.cycle }} 轮 · 状态：{{ idea.status }}</small>
+            </div>
+            <span class="soft-label">{{ idea.next_step }}</span>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>还没有生成候选算法。</h3>
+        <p>等训练多跑几轮后，Agent 会把适合这个网站的新想法写到这里。</p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">Agent 包登记表</p>
+            <h2>以后 Agent 调包不靠记忆，靠这张工具地图。</h2>
+            <p class="muted">
+                大包尽量放在 D 盘；GitHub 仓库保存代码、清单和同步脚本。官方大数据、安装器和需要许可证的软件只保存来源与本地路径，避免仓库爆炸。
+            </p>
+        </div>
+        <div class="radar-summary">
+            <span>{{ package_summary.total }} 个包/工具入口</span>
+            <span>{{ package_summary.ready }} 个已可作为参考调用</span>
+            <span>{{ package_summary.needs_auth }} 个需要授权或人工安装</span>
+        </div>
+    </div>
+    {% for category, packages in package_groups.items() %}
+    <div class="method-grid">
+        {% for package in packages %}
+        <article class="method-card status-{{ package.status }}">
+            <div class="method-card-head">
+                <div>
+                    <strong>{{ package.name }}</strong>
+                    <small>{{ package.source }}</small>
+                </div>
+                <span>{{ package.status }}</span>
+            </div>
+            <p>{{ package.agent_role }}</p>
+            <p class="muted">{{ package.call_policy }}</p>
+            <div class="method-meta">
+                <small>{{ package.local_path }}</small>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</section>
+
+{% if training_status.report %}
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">模型报告</p>
+            <h2>最近一次验证结果</h2>
+        </div>
+    </div>
+    <pre class="training-report">{{ training_status.report }}</pre>
+</section>
+{% endif %}
+{% endblock %}

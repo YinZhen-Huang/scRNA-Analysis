@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | 组学智能分析工作台</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+    <script defer src="{{ url_for('static', path='app.js') }}"></script>
+</head>
+<body>
+    <div class="page-shell">
+        <header class="site-header">
+            <a class="brand" href="{{ url_for('index') }}">
+                <span class="brand-badge">OM</span>
+                <span class="brand-copy">
+                    <strong>组学智能分析工作台</strong>
+                    <small>先跑起来，再把结果讲清楚</small>
+                </span>
+            </a>
+            <nav class="site-nav">
+                <a href="{{ url_for('index') }}">首页</a>
+                <a href="{{ url_for('analysis_page') }}">开始分析</a>
+                <a href="{{ url_for('protocol_page') }}">Protocol Agent</a>
+                <a href="{{ url_for('training_page') }}">Agent 训练</a>
+                <a href="{{ url_for('history_page') }}">任务历史</a>
+            </nav>
+        </header>
+        <main class="content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

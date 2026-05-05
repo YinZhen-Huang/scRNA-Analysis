@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="results-hero protocol-results-hero">
+    <div>
+        <p class="eyebrow">Protocol 完成</p>
+        <h1>{{ protocol.title }}</h1>
+        <p class="muted">正文：{{ protocol.source.paper }} | SI：{{ protocol.source.si }} | 步骤数：{{ protocol.steps | length }}</p>
+    </div>
+    <a class="ghost-button" href="{{ url_for('protocol_page') }}">继续生成</a>
+</section>
+
+<section class="grid metric-grid">
+    <article class="metric-card">
+        <span>步骤</span>
+        <strong>{{ protocol.steps | length }}</strong>
+        <small>已按流程拆分</small>
+    </article>
+    <article class="metric-card">
+        <span>材料线索</span>
+        <strong>{{ protocol.materials | length }}</strong>
+        <small>需人工核对品牌货号</small>
+    </article>
+    <article class="metric-card">
+        <span>参数线索</span>
+        <strong>{{ protocol.parameters | length }}</strong>
+        <small>温度/时间/体积等</small>
+    </article>
+    <article class="metric-card">
+        <span>缺口</span>
+        <strong>{{ protocol.ambiguities | length }}</strong>
+        <small>复现实验前处理</small>
+    </article>
+</section>
+
+<section class="grid two-up">
+    <article class="card">
+        <p class="eyebrow">实验背景</p>
+        <h2>复现范围</h2>
+        <ul class="clean-list">
+            <li>目标：{{ protocol.context.goal }}</li>
+            <li>体系：{{ protocol.context.organism }}</li>
+            <li>样本：{{ protocol.context.sample_type }}</li>
+            <li>规模：{{ protocol.context.scale }}</li>
+            <li>置信度：{{ protocol.confidence }}</li>
+        </ul>
+    </article>
+    <article class="card caution-card">
+        <p class="eyebrow">先别直接开做</p>
+        <h2>需要人工核对</h2>
+        <ul class="clean-list">
+            {% for item in protocol.ambiguities %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">Protocol</p>
+            <h2>按实验台顺序执行</h2>
+        </div>
+        <p class="muted">每一步都保留原文抽取痕迹，正式执行前请对照 SI。</p>
+    </div>
+    <div class="protocol-steps">
+        {% for step in protocol.steps %}
+        <article class="protocol-step">
+            <span class="flow-index">{{ "%02d"|format(step.index) }}</span>
+            <div>
+                <small>{{ step.phase }}</small>
+                <h3>{{ step.action }}</h3>
+                <p><strong>参数：</strong>{{ step.parameters | join(", ") if step.parameters else "见原文/SI" }}</p>
+                <p><strong>Checkpoint：</strong>{{ step.checkpoint }}</p>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="grid two-up">
+    <article class="card">
+        <p class="eyebrow">材料</p>
+        <h2>试剂/耗材线索</h2>
+        <ul class="clean-list">
+            {% for item in protocol.materials %}
+            <li>{{ item }}</li>
+            {% else %}
+            <li>未稳定识别到材料清单，请补充 SI 或手动粘贴 Methods 段落。</li>
+            {% endfor %}
+        </ul>
+    </article>
+    <article class="card">
+        <p class="eyebrow">设备</p>
+        <h2>仪器/平台线索</h2>
+        <ul class="clean-list">
+            {% for item in protocol.equipment %}
+            <li>{{ item }}</li>
+            {% else %}
+            <li>未稳定识别到设备信息，请回 SI 核对仪器型号和软件版本。</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">质控</p>
+            <h2>复现时要盯住的点</h2>
+        </div>
+    </div>
+    <div class="grid two-up">
+        <ul class="clean-list">
+            {% for item in protocol.qc %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+        <div class="parameter-list">
+            {% for item in protocol.parameters[:14] %}
+            <article>
+                <strong>{{ item.value }}</strong>
+                <span>{{ item.context }}</span>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">下载</p>
+            <h2>导出文件</h2>
+        </div>
+    </div>
+    <div class="download-grid">
+        {% for artifact in artifacts %}
+        <a class="download-card" href="{{ artifact.url }}">
+            <strong>{{ artifact.label }}</strong>
+            <span>{{ artifact.description }}</span>
+            <small>{{ artifact.filename }}</small>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

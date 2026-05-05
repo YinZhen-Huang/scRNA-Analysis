@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="protocol-workbench">
+    <div class="protocol-intro">
+        <p class="eyebrow">Protocol Agent</p>
+        <h1>把文献和 SI 变成可复现实验 protocol</h1>
+        <p class="hero-text">上传正文和补充材料，Agent 会优先读取 Methods/Supplementary Methods，抽取材料、仪器、关键参数、步骤、质控点和需要人工补齐的缺口。</p>
+        <div class="protocol-strip">
+            <span>PDF / DOCX / TXT / MD</span>
+            <span>SI 优先</span>
+            <span>Markdown + CSV + JSON</span>
+        </div>
+    </div>
+
+    <form class="card analysis-form protocol-form" action="{{ url_for('generate_protocol') }}" method="post" enctype="multipart/form-data">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">输入</p>
+                <h2>文献文件</h2>
+            </div>
+            <p class="muted">支持 {{ supported_suffixes | join(", ") }}</p>
+        </div>
+
+        <div class="grid two-up">
+            <label class="upload-dropzone" for="paper_file">
+                <span data-file-label for="paper_file">上传正文 PDF / DOCX / 文本</span>
+                <small>必填，建议使用可复制文字的 PDF。</small>
+                <input id="paper_file" name="paper_file" type="file" accept=".pdf,.docx,.txt,.md,.csv,.tsv" required>
+            </label>
+            <label class="upload-dropzone" for="si_file">
+                <span data-file-label for="si_file">上传 SI / Supplementary Methods</span>
+                <small>可选，但强烈建议提供，很多复现参数只在 SI。</small>
+                <input id="si_file" name="si_file" type="file" accept=".pdf,.docx,.txt,.md,.csv,.tsv">
+            </label>
+        </div>
+
+        <div class="grid two-up">
+            <label>
+                <span>复现目标</span>
+                <input name="project_goal" type="text" placeholder="例如：复现空间转录组样本处理和分析流程">
+            </label>
+            <label>
+                <span>样本类型</span>
+                <input name="sample_type" type="text" placeholder="例如：小鼠肝脏切片、肿瘤组织、细胞系">
+            </label>
+            <label>
+                <span>物种/体系</span>
+                <input name="organism" type="text" placeholder="例如：human / mouse / organoid">
+            </label>
+            <label>
+                <span>计划规模</span>
+                <input name="scale" type="text" placeholder="例如：先 2 个样本 pilot，再扩到 12 个样本">
+            </label>
+        </div>
+
+        <label>
+            <span>额外约束或你已经知道的信息</span>
+            <textarea name="notes" rows="5" placeholder="可以粘贴 SI 关键段落、你已有的试剂品牌、仪器型号、预算或实验室条件。"></textarea>
+        </label>
+
+        <button class="primary-button" type="submit">生成复现 protocol</button>
+    </form>
+</section>
+
+<section class="grid three-up protocol-capabilities">
+    <article class="card">
+        <p class="eyebrow">抽取</p>
+        <h2>抓住复现要素</h2>
+        <p class="muted">识别材料、仪器、体积、时间、温度、离心力、样本量和软件分析步骤。</p>
+    </article>
+    <article class="card">
+        <p class="eyebrow">改写</p>
+        <h2>变成实验台语言</h2>
+        <p class="muted">把论文段落拆成按顺序执行的步骤，并给每一步补 checkpoint。</p>
+    </article>
+    <article class="card">
+        <p class="eyebrow">核对</p>
+        <h2>标出不确定处</h2>
+        <p class="muted">缺 SI、缺货号、缺参数时会直接列出来，方便你回原文补齐。</p>
+    </article>
+</section>
+{% endblock %}

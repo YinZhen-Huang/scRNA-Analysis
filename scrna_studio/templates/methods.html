@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero method-hero">
+    <div class="hero-copy">
+        <p class="eyebrow">方法库 / GitHub 工具雷达</p>
+        <h1>把 Nature 系列空间组学工具，变成可以持续扩展的网站能力。</h1>
+        <p class="hero-text">
+            我不会把一堆链接冷冰冰地堆在这里。这个页面的目标是很直接的：哪些工具已经接进网站，哪些工具适合下一步接入，哪些工具只适合作为论文复核参考，我都给你摆清楚。
+        </p>
+        <div class="hero-pills">
+            <span>{{ method_summary.total }} 个方法入口</span>
+            <span>{{ method_summary.integrated }} 个已接入</span>
+            <span>{{ method_summary.planned }} 个待接入</span>
+            <span>更新：{{ method_summary.last_updated }}</span>
+        </div>
+    </div>
+    <div class="hero-panel circuit-panel">
+        <div class="panel-stat">
+            <strong>自动更新逻辑</strong>
+            <span>内置种子库负责方向正确，GitHub 元数据负责持续刷新。先追踪 repo 星标、更新时间、简介和链接；真正运行第三方代码前再人工确认。</span>
+        </div>
+        <div class="panel-stat">
+            <strong>TEMPOmap 已落地</strong>
+            <span>官方仓库已经镜像到 third_party；网站运行的是抽取后的安全核心：pulse/wash 状态、RNA 程序、空间坐标和伪动力学趋势。</span>
+        </div>
+    </div>
+</section>
+
+<section class="card literature-radar">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">指定文献 SI / GitHub / 核心算法</p>
+            <h2>你给的 8 篇空间组学文献，我已经整理成可追溯算法库。</h2>
+            <p class="muted">
+                这里不是简单放链接：我把论文 SI、GitHub、本地克隆位置、核心算法和网站已整合状态放在一起。真正运行第三方完整流程前仍需核对许可证、依赖和原文参数。
+            </p>
+        </div>
+        <div class="radar-summary">
+            <span>{{ literature_summary.total }} 篇指定文献</span>
+            <span>{{ literature_summary.github_repos }} 个 GitHub 入口</span>
+            <span>{{ literature_summary.local_repos }} 个本地仓库/脚本目录</span>
+            <span>{{ literature_summary.integrated }} 个已抽象接入</span>
+        </div>
+    </div>
+    <div class="literature-grid">
+        {% for item in literature_papers %}
+        <article class="literature-card status-{{ item.status }}">
+            <div class="literature-card-head">
+                <div>
+                    <strong>{{ item.method }}</strong>
+                    <small>{{ item.paper }}</small>
+                </div>
+                <span>{{ item.status }}</span>
+            </div>
+            <p>{{ item.website_integration }}</p>
+            <div class="method-meta">
+                <small>本地：{{ item.local_repo }}</small>
+                <small>PDF：{{ item.local_pdf.split("\\")[-1] }}</small>
+            </div>
+            <ul class="clean-list">
+                {% for algorithm in item.core_algorithms %}
+                <li>{{ algorithm }}</li>
+                {% endfor %}
+            </ul>
+            <div class="literature-links">
+                <a href="{{ item.si_url }}" target="_blank" rel="noreferrer">打开 SI / 论文页</a>
+                {% if item.github.startswith("http") %}
+                <a href="{{ item.github }}" target="_blank" rel="noreferrer">打开 GitHub</a>
+                {% else %}
+                <span>{{ item.github }}</span>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">已经进入分析流程的通用算法</p>
+            <h2>有空间坐标的数据，会自动多跑一层“文献空间算法”。</h2>
+        </div>
+    </div>
+    <div class="grid three-up">
+        <article class="note-card good">
+            <h3>空间 QC 和坐标检查</h3>
+            <p>对应 Spatial Transcriptomics、DBiT、Stereo-seq 的基础空间表达可视化。</p>
+        </article>
+        <article class="note-card">
+            <h3>空间域和空间模式基因</h3>
+            <p>对应 Stereo-seq atlas、SpatialDE/SPARK 类空间变异基因思想。</p>
+        </article>
+        <article class="note-card caution">
+            <h3>邻域富集和生物类型接口</h3>
+            <p>对应 Patho-DBiT 微环境分析、snRandom/Decoder/SPTEdU 的 biotype 和新生 RNA 分析接口。</p>
+        </article>
+    </div>
+</section>
+
+<section class="card discovery-radar">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">自动发现雷达</p>
+            <h2>Nature 空间组学论文-代码追踪</h2>
+            <p class="muted">
+                我会先从 Crossref 里追踪 Nature 系列空间组学论文，再去 GitHub 搜索可能对应的代码仓库。这里展示的是“线索雷达”，不是盲目安装器：接入前仍然要核对论文、许可证和运行环境。
+            </p>
+        </div>
+        <div class="radar-summary">
+            <span>{{ discovery_summary.total }} 篇论文线索</span>
+            <span>{{ discovery_summary.with_code }} 篇找到候选代码</span>
+            <span>{{ discovery_summary.high_confidence }} 个高可信匹配</span>
+            <span>更新：{{ discovery_summary.last_updated }}</span>
+        </div>
+    </div>
+
+    {% if discovered_papers %}
+    <div class="discovery-grid">
+        {% for paper in discovered_papers %}
+        <article class="discovery-card confidence-{{ paper.confidence }}">
+            <div class="discovery-card-head">
+                <div>
+                    <strong>{{ paper.method_hint or "论文方法线索" }}</strong>
+                    <small>{{ paper.journal }} · {{ paper.year or "年份待核对" }}</small>
+                </div>
+                <span>{{ paper.confidence }}</span>
+            </div>
+            <p>{{ paper.title }}</p>
+            <div class="method-meta">
+                <small>引用 {{ paper.citation_count }}</small>
+                <small>关键词 {{ paper.query_term }}</small>
+            </div>
+            {% if paper.github_matches %}
+            <div class="repo-stack">
+                {% for repo in paper.github_matches[:2] %}
+                <a href="{{ repo.html_url }}" target="_blank" rel="noreferrer">
+                    <strong>{{ repo.full_name }}</strong>
+                    <small>
+                        Stars {{ repo.stargazers_count }} · {{ repo.language or "语言待识别" }}
+                        {% if repo.updated_at %} · 更新 {{ repo.updated_at[:10] }}{% endif %}
+                    </small>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted">暂时没有发现足够可靠的 GitHub 仓库，我会把它留在追踪池里，不会硬接。</p>
+            {% endif %}
+            <p class="muted">{{ paper.suggested_site_action }}</p>
+            <a href="{{ paper.url }}" target="_blank" rel="noreferrer">打开论文入口 / DOI</a>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <strong>自动发现还没跑起来。</strong>
+        <p>运行 <code>python scripts/discover_nature_spatial_methods.py</code> 后，这里会出现 Nature 系列论文和候选 GitHub 仓库。</p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="grid metric-grid">
+    {% for category in method_summary.categories %}
+    <article class="metric-card">
+        <span>{{ category.name }}</span>
+        <strong>{{ category.count }}</strong>
+        <small>个工具/方法</small>
+    </article>
+    {% endfor %}
+</section>
+
+{% for category, methods in method_groups.items() %}
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">工具分区</p>
+            <h2>{{ category }}</h2>
+        </div>
+    </div>
+    <div class="method-grid">
+        {% for item in methods %}
+        <article class="method-card status-{{ item.status }}">
+            <div class="method-card-head">
+                <div>
+                    <strong>{{ item.name }}</strong>
+                    <small>{{ item.repo }}</small>
+                </div>
+                <span>{{ item.status }}</span>
+            </div>
+            <p>{{ item.site_role }}</p>
+            <p class="muted">{{ item.paper }}</p>
+            <div class="method-meta">
+                {% if item.stargazers_count is defined %}
+                <small>Stars {{ item.stargazers_count }}</small>
+                {% endif %}
+                {% if item.updated_at is defined %}
+                <small>GitHub 更新 {{ item.updated_at[:10] }}</small>
+                {% endif %}
+                {% if item.language is defined %}
+                <small>{{ item.language }}</small>
+                {% endif %}
+            </div>
+            <a href="{{ item.url }}" target="_blank" rel="noreferrer">打开 GitHub / 官方入口</a>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endfor %}
+{% endblock %}

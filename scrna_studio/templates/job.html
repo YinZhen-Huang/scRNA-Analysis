@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set status_text = {"queued": "排队中", "running": "分析中", "completed": "已完成", "failed": "失败"}.get(job.status, job.status) %}
+<section class="card status-card" data-job-id="{{ job.job_id }}" data-job-status="{{ job.status }}">
+    <p class="eyebrow">分析任务</p>
+    <h1>任务 {{ job.job_id }}</h1>
+    <p class="muted">数据文件：{{ job.filename }}</p>
+
+    <div class="status-row">
+        <div>
+            <span class="status-chip status-{{ job.status }}">{{ status_text }}</span>
+        </div>
+        <strong id="status-progress">{{ job.progress }}%</strong>
+    </div>
+
+    <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width: {{ job.progress }}%;"></div>
+    </div>
+
+    <p id="status-message">{{ job.message }}</p>
+
+    <div class="run-passport compact-passport">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">运行护照</p>
+                <h2>这次任务的关键参数</h2>
+            </div>
+            <p class="muted">之后想 1:1 复刻，先从这里核对。</p>
+        </div>
+        <div class="passport-grid">
+            {% for item in run_passport %}
+            <article>
+                <span>{{ item.label }}</span>
+                <strong>{{ item.value }}</strong>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if job.flow_steps %}
+    <div class="thinking-panel">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">网站正在怎么思考</p>
+                <h2>分析流程实时展开</h2>
+            </div>
+            <p class="muted">你不用盯着一个孤零零的百分比，我会把每一步正在做什么直接摊开给你看。</p>
+        </div>
+        <div class="flow-steps" id="flow-steps">
+            {% for step in job.flow_steps %}
+            <article class="flow-step flow-{{ step.status }}" data-flow-step="{{ loop.index0 }}">
+                <span class="flow-index">{{ "%02d"|format(loop.index) }}</span>
+                <div>
+                    <strong>{{ step.label }}</strong>
+                    <p>{{ step.description }}</p>
+                    <small>{{ step.note }}</small>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if job.status == "completed" %}
+    <a class="primary-button inline-button" href="{{ url_for('results_page', job_id=job.job_id) }}">查看结果</a>
+    {% elif job.status == "failed" %}
+    <div class="error-box">
+        <strong>分析失败</strong>
+        <p>{{ job.error.message if job.error else "未知错误。" }}</p>
+    </div>
+    {% else %}
+    <p class="muted">分析运行期间，本页面会自动刷新状态。</p>
+    {% endif %}
+</section>
+{% endblock %}

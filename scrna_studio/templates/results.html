@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set type_label = "蛋白质组" if analysis_type == "proteomics" else "荧光图像形态学" if analysis_type == "imaging" else "TEMPO-map RNA 动力学" if summary.analysis_mode == "tempo_map" else "单细胞 RNA-seq" %}
+<section class="results-hero">
+    <div>
+        <p class="eyebrow">分析完成</p>
+        <h1>{{ type_label }}任务 {{ job.job_id }}</h1>
+        <p class="muted">输入文件：{{ job.filename }} | 识别格式：{{ summary.input_format }}</p>
+    </div>
+    <a class="ghost-button" href="{{ url_for('analysis_page') }}">继续分析新数据</a>
+</section>
+
+{% if summary.agent %}
+<section class="card agent-result-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">Agent 判断</p>
+            <h2>这次我自主选择了：{{ summary.agent.analysis_label }}</h2>
+        </div>
+        <p class="muted">置信度：{{ summary.agent.confidence }}</p>
+    </div>
+    <div class="grid two-up">
+        <article class="note-card good">
+            <h3>为什么这么分析</h3>
+            <p>{{ summary.agent.reason }}</p>
+            <p class="muted">{{ summary.agent.agent_policy }}</p>
+        </article>
+        <article class="note-card">
+            <h3>本次调用/整合的模块</h3>
+            <ul class="clean-list">
+                {% for module in summary.agent.modules %}
+                <li>{{ module }}</li>
+                {% endfor %}
+            </ul>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+{% if summary.literature_interpretation %}
+<section class="card accent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">文献机制解释</p>
+            <h2>我已经把结果和公开文献连起来读了一遍</h2>
+        </div>
+        <p class="muted">找到 {{ summary.literature_interpretation.sources_found }} 条候选文献</p>
+    </div>
+    <div class="grid two-up">
+        <article class="note-card good">
+            <h3>自动推测方向</h3>
+            <ul class="clean-list">
+                {% for item in summary.literature_interpretation.hypotheses[:4] %}
+                <li><strong>{{ item.theme }}</strong>：{{ item.hypothesis }}</li>
+                {% endfor %}
+            </ul>
+        </article>
+        <article class="note-card caution">
+            <h3>怎么用才安全</h3>
+            <p>{{ summary.literature_interpretation.status }}</p>
+            <p>这些解释适合帮你写讨论初稿、设计验证实验和找参考文献；正式写进论文前，必须人工阅读全文并核对物种、组织、处理条件和统计设计。</p>
+            <div class="inline-actions">
+                {% for artifact in artifacts if artifact.filename in ["literature_interpretation.md", "literature_sources.csv"] %}
+                <a class="ghost-button compact" href="{{ artifact.url }}">{{ artifact.label }}</a>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+<section class="grid metric-grid">
+    {% if analysis_type == "proteomics" %}
+    <article class="metric-card">
+        <span>样本数</span>
+        <strong>{{ summary.samples }}</strong>
+        <small>{{ summary.groups_detected }} 个分组</small>
+    </article>
+    <article class="metric-card">
+        <span>保留蛋白数</span>
+        <strong>{{ summary.retained_proteins }}</strong>
+        <small>原始 {{ summary.original_proteins }}</small>
+    </article>
+    <article class="metric-card">
+        <span>缺失比例</span>
+        <strong>{{ summary.missing_fraction }}</strong>
+        <small>原始矩阵</small>
+    </article>
+    <article class="metric-card">
+        <span>显著差异蛋白</span>
+        <strong>{{ summary.significant_proteins_q05_log2fc1 }}</strong>
+        <small>q<=0.05 且 |log2FC|>=1</small>
+    </article>
+    {% elif analysis_type == "imaging" %}
+    <article class="metric-card">
+        <span>图像数</span>
+        <strong>{{ summary.images_processed }}</strong>
+        <small>已处理图像</small>
+    </article>
+    <article class="metric-card">
+        <span>检测目标数</span>
+        <strong>{{ summary.objects_detected }}</strong>
+        <small>细胞/细胞核/目标</small>
+    </article>
+    <article class="metric-card">
+        <span>形态 cluster 数</span>
+        <strong>{{ summary.clusters_detected }}</strong>
+        <small>基于形态和强度</small>
+    </article>
+    <article class="metric-card">
+        <span>通道数</span>
+        <strong>{{ summary.channels_detected }}</strong>
+        <small>{{ summary.segmentation_channel }} 用于分割</small>
+    </article>
+    {% else %}
+    <article class="metric-card">
+        <span>保留细胞数</span>
+        <strong>{{ summary.filtered_cells }}</strong>
+        <small>原始 {{ summary.original_cells }}</small>
+    </article>
+    <article class="metric-card">
+        <span>保留基因数</span>
+        <strong>{{ summary.filtered_genes }}</strong>
+        <small>原始 {{ summary.original_genes }}</small>
+    </article>
+    <article class="metric-card">
+        <span>高变基因</span>
+        <strong>{{ summary.highly_variable_genes }}</strong>
+        <small>用于降维和聚类</small>
+    </article>
+    <article class="metric-card">
+        <span>Cluster 数</span>
+        <strong>{{ summary.clusters_detected }}</strong>
+        <small>Leiden 聚类</small>
+    </article>
+    {% endif %}
+</section>
+
+<section class="grid two-up">
+    <article class="card insight-card">
+        <p class="eyebrow">先看哪里</p>
+        <h2>我建议你按这个顺序读结果</h2>
+        <ul class="clean-list">
+            {% for item in result_playbook.first_read %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </article>
+    <article class="card insight-card">
+        <p class="eyebrow">投稿前检查</p>
+        <h2>别急着把图放进文章，先过这几关</h2>
+        <ul class="clean-list">
+            {% for item in result_playbook.publication_checklist %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+
+<section class="card run-passport">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">可复现运行护照</p>
+            <h2>这次结果是怎么跑出来的</h2>
+        </div>
+        <p class="muted">如果之后要 1:1 复刻、改参数或写方法学，这里就是起点。</p>
+    </div>
+    <div class="passport-grid">
+        {% for item in run_passport %}
+        <article>
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+{% if analysis_type == "proteomics" %}
+<section class="grid two-up">
+    <article class="card">
+        <p class="eyebrow">蛋白质组摘要</p>
+        <h2>运行概览</h2>
+        <ul class="clean-list">
+            <li>原始蛋白数：{{ summary.original_proteins }}</li>
+            <li>保留蛋白数：{{ summary.retained_proteins }}</li>
+            <li>样本数：{{ summary.samples }}</li>
+            <li>缺失值数量：{{ summary.missing_values }}</li>
+        </ul>
+    </article>
+    <article class="card">
+        <p class="eyebrow">差异分析</p>
+        <h2>分组状态</h2>
+        <p class="muted">{{ summary.differential_status }}</p>
+        <ul class="clean-list">
+            {% for group, count in summary.group_counts.items() %}
+            <li>{{ group }}：{{ count }} 个样本</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+{% elif analysis_type == "imaging" %}
+<section class="grid two-up">
+    <article class="card">
+        <p class="eyebrow">图像分析摘要</p>
+        <h2>运行概览</h2>
+        <ul class="clean-list">
+            <li>通道名称：{{ summary.channel_names | join(", ") }}</li>
+            <li>分割通道：{{ summary.segmentation_channel }}</li>
+            <li>最小目标面积：{{ summary.min_object_area }}</li>
+            <li>marker 阳性阈值：第 {{ summary.marker_threshold_percentile }} 分位数</li>
+        </ul>
+    </article>
+    <article class="card">
+        <p class="eyebrow">注释说明</p>
+        <h2>Marker 与形态学证据</h2>
+        <p class="muted">{{ summary.marker_annotation_status }}</p>
+        <ul class="clean-list">
+            {% for source in summary.annotation_sources %}
+            <li><a href="{{ source.url }}">{{ source.label }}</a>：{{ source.description }}</li>
+            {% endfor %}
+        </ul>
+    </article>
+</section>
+{% else %}
+<section class="grid two-up">
+    <article class="card">
+        <p class="eyebrow">质控摘要</p>
+        <h2>运行概览</h2>
+        <ul class="clean-list">
+            <li>每细胞基因数中位数：{{ summary.median_genes_per_cell }}</li>
+            <li>每细胞 counts 中位数：{{ summary.median_counts_per_cell }}</li>
+            <li>线粒体比例中位数：{{ summary.median_mt_percent }}</li>
+            <li>物种：{{ summary.species_label or summary.species }}</li>
+            <li>组织背景：{{ summary.tissue_context }}</li>
+            <li>CellTypist 模型：{{ summary.celltypist_model }}</li>
+        </ul>
+    </article>
+    <article class="card">
+        <p class="eyebrow">注释来源</p>
+        <h2>使用的公共参考</h2>
+        <ul class="clean-list">
+            {% for source in summary.annotation_sources %}
+            <li><a href="{{ source.url }}">{{ source.label }}</a>：{{ source.description }}</li>
+            {% endfor %}
+        </ul>
+        <p class="muted">{{ summary.celltypist_note }}</p>
+    </article>
+</section>
+
+{% if summary.tempo_map and summary.tempo_map.enabled %}
+<section class="card accent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">TEMPO-map 专属解释层</p>
+            <h2>我会优先把它当作 RNA 时间和空间动力学数据来读</h2>
+        </div>
+    </div>
+    <div class="grid two-up">
+        <article>
+            <ul class="clean-list">
+                <li>状态：{{ summary.tempo_map.status }}</li>
+                <li>条件列：{{ summary.tempo_map.condition_column }}</li>
+                <li>细胞周期列：{{ summary.tempo_map.cell_cycle_column }}</li>
+                <li>扰动列：{{ summary.tempo_map.perturbation_column }}</li>
+                <li>空间坐标：{{ summary.tempo_map.spatial_key }}</li>
+                <li>TEMPO 代表基因命中数：{{ summary.tempo_map.sentinel_gene_overlap }}</li>
+            </ul>
+        </article>
+        <article>
+            <p class="muted">{{ summary.tempo_map.interpretation_warning }}</p>
+            <p class="muted">{{ summary.tempo_map.kinetic_status }}</p>
+        </article>
+    </div>
+    {% if tempo_preview %}
+    <div class="table-shell">
+        <table>
+            <thead>
+                <tr>
+                    {% for column in tempo_preview[0].keys() %}
+                    <th>{{ column|pretty_col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in tempo_preview %}
+                <tr>
+                    {% for value in row.values() %}
+                    <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if summary.rna_dynamics and summary.rna_dynamics.enabled %}
+<section class="card accent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">RNA 动力学模块</p>
+            <h2>我额外帮你看了细胞状态是怎么“动起来”的</h2>
+        </div>
+    </div>
+    <div class="grid two-up">
+        <article class="note-card good">
+            <h3>这次已经输出的线索</h3>
+            <ul class="clean-list">
+                <li>Velocity 准备度：{{ summary.rna_dynamics.velocity_status }}</li>
+                <li>拟时间：{{ summary.rna_dynamics.pseudotime_status }}</li>
+                <li>识别到的 RNA 程序数：{{ summary.rna_dynamics.programs_detected|length }}</li>
+                <li>生成模块：{{ summary.rna_dynamics.outputs|join("、") if summary.rna_dynamics.outputs else "本次数据不足，已保留检查表" }}</li>
+            </ul>
+        </article>
+        <article class="note-card caution">
+            <h3>解释时要这样用</h3>
+            <p>这些结果很适合帮你判断“哪些 cluster 更像早期/晚期状态、哪些基因沿状态变化、哪些 RNA 程序更活跃”。但如果没有 spliced/unspliced 或 pulse-chase 信息，它仍然是动力学 proxy，不要直接写成严格 RNA velocity 结论。</p>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+{% if summary.cell2location %}
+<section class="card accent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">Cell2location 优先反卷积</p>
+            <h2>我会优先用 Cell2location 思路解释空间/spot 的细胞组成</h2>
+        </div>
+        <p class="muted">{{ summary.cell2location.mode }}</p>
+    </div>
+    <div class="grid two-up">
+        <article class="note-card good">
+            <h3>本次状态</h3>
+            <p>{{ summary.cell2location.status }}</p>
+            <ul class="clean-list">
+                <li>软件包：{{ "已检测到" if summary.cell2location.package.available else "未安装/不可用" }}</li>
+                <li>参考标签列：{{ summary.cell2location.label_column or "未找到" }}</li>
+                <li>空间坐标：{{ summary.cell2location.coords_source }}</li>
+            </ul>
+        </article>
+        <article class="note-card caution">
+            <h3>怎么理解</h3>
+            <p>Cell2location 最适合“scRNA-seq 参考 + 空间转录组 spot/bin”的反卷积。如果只是普通单细胞矩阵，我会先生成参考签名和准备度报告；真正论文级反卷积仍需要空间数据和参数复核。</p>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+{% if summary.literature_spatial %}
+<section class="card accent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">文献空间组学算法层</p>
+            <h2>我把 DBiT、Stereo-seq、Patho-DBiT 等文献的通用分析骨架也跑了一遍</h2>
+        </div>
+    </div>
+    <div class="grid two-up">
+        <article class="note-card good">
+            <h3>本次状态</h3>
+            <p>{{ summary.literature_spatial.status }}</p>
+            <p class="muted">空间坐标来源：{{ summary.literature_spatial.coords_source }}</p>
+        </article>
+        <article class="note-card caution">
+            <h3>怎么理解</h3>
+            <p>这些是论文算法思想的轻量整合版，适合快速检查空间模式；如果要 1:1 复刻某篇论文，还需要按该论文 SI 的原始参数和官方代码再跑一遍。</p>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">Cluster 注释</p>
+            <h2>最终标签和证据</h2>
+        </div>
+    </div>
+    <div class="table-shell">
+        <table>
+            <thead>
+                <tr>
+                    {% if cluster_preview %}
+                    {% for column in cluster_preview[0].keys() %}
+                    <th>{{ column|pretty_col }}</th>
+                    {% endfor %}
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in cluster_preview %}
+                <tr>
+                    {% for value in row.values() %}
+                    <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+{% if summary.protein_dynamics and summary.protein_dynamics.enabled %}
+<section class="card accent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">蛋白质动力学模块</p>
+            <h2>我额外帮你看了蛋白丰度变化、稳定性和功能模块</h2>
+        </div>
+    </div>
+    <div class="grid two-up">
+        <article class="note-card good">
+            <h3>这次已经输出的线索</h3>
+            <ul class="clean-list">
+                <li>时间点状态：{{ summary.protein_dynamics.time_status }}</li>
+                <li>识别到的时间点数：{{ summary.protein_dynamics.timepoints_detected }}</li>
+                <li>生成模块：{{ summary.protein_dynamics.outputs|join("、") if summary.protein_dynamics.outputs else "本次只完成基础检查" }}</li>
+            </ul>
+        </article>
+        <article class="note-card caution">
+            <h3>解释时要这样用</h3>
+            <p>如果你给了 time/hour/day 这类时间信息，我会画真正的时间趋势；如果没有时间点，我会退一步用跨样本波动性做 turnover proxy。它能帮你挑候选蛋白，但论文级“半衰期/降解速率”仍需要 pulse-chase、SILAC 或同类实验设计支持。</p>
+        </article>
+    </div>
+</section>
+{% endif %}
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">图表</p>
+            <h2>自动生成的分析图</h2>
+        </div>
+        <div class="gallery-tools" data-gallery-tools>
+            <button type="button" data-gallery-filter="">全部</button>
+            <button type="button" data-gallery-filter="umap">UMAP</button>
+            <button type="button" data-gallery-filter="heatmap">热图</button>
+            <button type="button" data-gallery-filter="volcano">火山图</button>
+            <button type="button" data-gallery-filter="tempo">TEMPO</button>
+            <input type="search" placeholder="搜索图名或解释" data-gallery-search>
+        </div>
+    </div>
+    <div class="gallery-grid">
+        {% for artifact in artifacts if artifact.kind == "image" %}
+        <article class="gallery-card" data-gallery-card data-gallery-text="{{ (artifact.label ~ ' ' ~ artifact.description ~ ' ' ~ artifact.filename)|lower }}">
+            <img src="{{ artifact.url }}" alt="{{ artifact.label }}">
+            <div class="gallery-copy">
+                <strong>{{ artifact.label }}</strong>
+                <p>{{ artifact.description }}</p>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="grid two-up">
+    <article class="card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">
+                    {% if analysis_type == "proteomics" %}可变蛋白{% elif analysis_type == "imaging" %}图像 cluster{% else %}Marker 预览{% endif %}
+                </p>
+                <h2>
+                    {% if analysis_type == "proteomics" %}Top 可变蛋白{% elif analysis_type == "imaging" %}Cluster 注释候选{% else %}Top marker 基因{% endif %}
+                </h2>
+            </div>
+        </div>
+        <div class="table-shell">
+            <table>
+                <thead>
+                    <tr>
+                        {% if primary_preview %}
+                        {% for column in primary_preview[0].keys() %}
+                        <th>{{ column|pretty_col }}</th>
+                        {% endfor %}
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in primary_preview %}
+                    <tr>
+                        {% for value in row.values() %}
+                        <td>{{ value }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+    <article class="card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">
+                    {% if analysis_type == "proteomics" %}差异结果{% elif analysis_type == "imaging" %}目标级特征{% else %}细胞预览{% endif %}
+                </p>
+                <h2>
+                    {% if analysis_type == "proteomics" %}差异蛋白{% elif analysis_type == "imaging" %}单目标形态和强度{% else %}单细胞元数据{% endif %}
+                </h2>
+            </div>
+        </div>
+        <div class="table-shell">
+            <table>
+                <thead>
+                    <tr>
+                        {% if secondary_preview %}
+                        {% for column in secondary_preview[0].keys() %}
+                        <th>{{ column|pretty_col }}</th>
+                        {% endfor %}
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in secondary_preview %}
+                    <tr>
+                        {% for value in row.values() %}
+                        <td>{{ value }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">下载</p>
+            <h2>导出文件</h2>
+        </div>
+    </div>
+    <div class="download-grid">
+        {% for artifact in artifacts if artifact.kind != "image" %}
+        <a class="download-card" href="{{ artifact.url }}">
+            <strong>{{ artifact.label }}</strong>
+            <span>{{ artifact.description }}</span>
+            <small>{{ artifact.filename }}</small>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

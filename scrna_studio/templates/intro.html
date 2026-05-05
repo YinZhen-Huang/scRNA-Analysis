@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero teaching-hero simple-home">
+    <div class="hero-copy">
+        <p class="eyebrow">让生信分析人人可及！</p>
+        <h1>专属 Yang Lab 的生信分析 Agent</h1>
+        <div class="hero-actions">
+            <a class="primary-button" href="{{ url_for('analysis_page') }}">开始上传数据</a>
+            <a class="ghost-button" href="{{ url_for('history_page') }}">查看历史结果</a>
+        </div>
+    </div>
+    <div class="hero-panel">
+        <div class="panel-stat">
+            <strong>第一步</strong>
+            <span>上传主数据文件，也可以附带分组表或样本信息表。</span>
+        </div>
+        <div class="panel-stat">
+            <strong>第二步</strong>
+            <span>Agent 自动识别类型，组合网站已有流程和文献算法模块。</span>
+        </div>
+        <div class="panel-stat">
+            <strong>第三步</strong>
+            <span>看结果里的图、表和解释，再决定下一步要不要细调。</span>
+        </div>
+    </div>
+</section>
+
+<section class="grid simple-choice-grid">
+    <article class="card simple-choice-card">
+        <span>01</span>
+        <h2>单细胞 RNA-seq</h2>
+        <p>适合 h5ad、10x、loom、表达矩阵。可以得到 UMAP、cluster、marker、小提琴图、注释候选和 RNA 动力学线索。</p>
+    </article>
+    <article class="card simple-choice-card">
+        <span>02</span>
+        <h2>蛋白质组</h2>
+        <p>适合蛋白强度表和样本分组表。可以得到 PCA、热图、差异蛋白、火山图和蛋白变化线索。</p>
+    </article>
+    <article class="card simple-choice-card">
+        <span>03</span>
+        <h2>荧光图像</h2>
+        <p>适合 tif、png、jpg 或 ZIP。可以得到分割图、形态特征、marker 阳性组合和形态聚类。</p>
+    </article>
+</section>
+
+<section class="card simple-guide">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">新手只需要记住</p>
+            <h2>先跑默认版，再看哪里需要调整。</h2>
+        </div>
+    </div>
+    <div class="grid three-up">
+        <article class="note-card good">
+            <h3>不用先学完所有术语</h3>
+            <p>先让网站把第一版结果跑出来，你看到图以后会更容易理解参数在影响什么。</p>
+        </article>
+        <article class="note-card">
+            <h3>结果先当线索</h3>
+            <p>自动注释、差异分析和形态聚类都能帮你缩小范围，但正式写文章前还要结合 marker、文献和实验背景。</p>
+        </article>
+        <article class="note-card caution">
+            <h3>进阶功能还在</h3>
+            <p>方法库和参考库没有删，只是不放在首页吓人了。需要复核数据库或空间组学工具时，再从下面进入。</p>
+        </article>
+    </div>
+    <div class="secondary-links">
+        <a href="{{ url_for('resources_page') }}">公共参考库</a>
+        <a href="{{ url_for('methods_page') }}">方法库 / GitHub 工具雷达</a>
+    </div>
+</section>
+
+<section class="card developer-footer">
+    <p class="eyebrow">开发者</p>
+    <h2>黄尹真</h2>
+    <p>
+        厦门大学化学化工学院 2024 级本科生。这个网站围绕生物分析化学实验场景搭建，希望把测序、成像、切割和样本制备之后那段最容易让人崩溃的数据分析过程，变得更可理解、更可操作。
+    </p>
+</section>
+{% endblock %}

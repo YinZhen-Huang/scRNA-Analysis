@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero simple-analysis-hero">
+    <div class="hero-copy">
+        <p class="eyebrow">Agent 自动分析</p>
+        <h1>你只管上传，剩下的让我判断。</h1>
+    </div>
+    <div class="hero-panel simple-step-panel">
+        <div class="panel-stat">
+            <strong>1. 自动识别</strong>
+            <span>看后缀、ZIP 内容、表格结构、图像格式和你写的目标。</span>
+        </div>
+        <div class="panel-stat">
+            <strong>2. 自主设计流程</strong>
+            <span>不是死套某篇文献，而是把可复用的模块组合成最合适的路线。</span>
+        </div>
+        <div class="panel-stat">
+            <strong>3. 输出结果和解释</strong>
+            <span>生成图、表、Agent 判断记录和分析计划，方便复核。</span>
+        </div>
+    </div>
+</section>
+
+<section class="card agent-card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">推荐入口</p>
+            <h2>把主文件放这里，Agent 自己决定怎么分析。</h2>
+        </div>
+        <p class="muted">支持 h5ad、10x h5、loom、csv、tsv、txt、xlsx、zip、tif、png、jpg。</p>
+    </div>
+    <form class="analysis-form compact-form" action="{{ url_for('analyze_agent') }}" method="post" enctype="multipart/form-data">
+        <label class="upload-dropzone agent-dropzone" for="agent-primary-file">
+            <input id="agent-primary-file" name="primary_file" type="file" required accept=".h5ad,.h5,.loom,.csv,.tsv,.txt,.xlsx,.zip,.tif,.tiff,.png,.jpg,.jpeg">
+            <span class="upload-title">上传主数据文件</span>
+            <span class="upload-subtitle" data-file-label for="agent-primary-file">我会自动判断它是 RNA、蛋白质组还是图像数据</span>
+        </label>
+
+        <div class="grid two-up">
+            <label class="upload-dropzone compact-upload" for="agent-support-file">
+                <input id="agent-support-file" name="support_file" type="file" accept=".csv,.tsv,.txt,.xlsx">
+                <span class="upload-title">可选：辅助信息表</span>
+                <span class="upload-subtitle" data-file-label for="agent-support-file">例如蛋白质组分组表、样本信息表、时间点表</span>
+            </label>
+            <label>
+                <span>你最想得到什么？</span>
+                <textarea name="user_goal" rows="5" placeholder="例如：帮我判断细胞类型；找差异蛋白；分析空间结构；对荧光图像做分割和聚类。"></textarea>
+            </label>
+        </div>
+
+        <details class="advanced-options">
+            <summary>可选提示，不填也能跑</summary>
+            <div class="grid three-up">
+                <label>
+                    <span>物种</span>
+                    <select name="species">
+                        <option value="auto">自动识别</option>
+                        <option value="human">人</option>
+                        <option value="mouse">小鼠</option>
+                        <option value="rat">大鼠</option>
+                        <option value="zebrafish">斑马鱼</option>
+                        <option value="other">其他物种</option>
+                    </select>
+                </label>
+                <label>
+                    <span>组织或样本背景</span>
+                    <input type="text" name="tissue_context" placeholder="例如：PBMC、肿瘤、脑、肝脏、胚胎">
+                </label>
+                <label>
+                    <span>图像通道名称</span>
+                    <input type="text" name="channel_names" value="{{ imaging_defaults.channel_names }}" placeholder="DAPI,CD3,CD68,EPCAM">
+                </label>
+            </div>
+        </details>
+
+        <button class="primary-button" type="submit">让 Agent 自动分析</button>
+    </form>
+</section>
+
+<section class="grid three-up">
+    <article class="note-card good">
+        <h3>Agent 会自己选路线</h3>
+        <p>如果是表达矩阵，就跑 RNA；如果是蛋白强度表，就跑蛋白质组；如果是显微图像，就跑形态学。</p>
+    </article>
+    <article class="note-card">
+        <h3>Agent 会组合算法</h3>
+        <p>不是原封不动套文献，而是把 DBiT、Stereo-seq、Patho-DBiT、SPTEdU 等有用思想组合起来。</p>
+    </article>
+    <article class="note-card caution">
+        <h3>手动模式还在</h3>
+        <p>如果你想强行指定参数或流程，可以展开下面的手动入口。</p>
+    </article>
+</section>
+
+<details class="card simple-guide">
+    <summary class="manual-mode-summary">高级手动模式：我想自己指定 RNA / 蛋白 / 图像入口</summary>
+
+<details id="scrna-card" class="card simple-analysis-card">
+    <summary>
+        <span>01</span>
+        <div>
+            <strong>单细胞 RNA-seq / TEMPO-map</strong>
+            <small>上传表达矩阵，输出 UMAP、cluster、marker、注释和动力学线索。</small>
+        </div>
+    </summary>
+
+    <form id="scrna-form" class="analysis-form compact-form" action="{{ url_for('analyze') }}" method="post" enctype="multipart/form-data">
+        <label class="upload-dropzone" for="dataset">
+            <input id="dataset" name="dataset" type="file" required accept=".h5ad,.h5,.loom,.csv,.tsv,.txt,.zip">
+            <span class="upload-title">选择单细胞数据文件</span>
+            <span class="upload-subtitle" data-file-label for="dataset">支持：h5ad、h5、loom、csv、tsv、txt、zip</span>
+        </label>
+
+        <div class="simple-presets">
+            {% for preset in smart_presets.scrna %}
+            <button type="button" class="preset-button" data-preset-target="scrna-form" data-preset-values='{{ preset["values"]|tojson }}'>
+                <strong>{{ preset.name }}</strong>
+                <span>{{ preset.description }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="grid two-up">
+            <label>
+                <span>分析模式</span>
+                <select name="analysis_mode">
+                    <option value="auto">自动识别</option>
+                    <option value="standard_scrna">普通单细胞 RNA-seq</option>
+                    <option value="tempo_map">TEMPO-map / pulse-chase</option>
+                </select>
+            </label>
+            <label>
+                <span>物种</span>
+                <select name="species">
+                    <option value="auto">自动识别</option>
+                    <option value="human">人</option>
+                    <option value="mouse">小鼠</option>
+                    <option value="rat">大鼠</option>
+                    <option value="zebrafish">斑马鱼</option>
+                    <option value="macaque">猕猴/食蟹猴</option>
+                    <option value="pig">猪</option>
+                    <option value="dog">犬</option>
+                    <option value="chicken">鸡</option>
+                    <option value="xenopus">非洲爪蟾</option>
+                    <option value="drosophila">果蝇</option>
+                    <option value="c_elegans">线虫</option>
+                    <option value="arabidopsis">拟南芥</option>
+                    <option value="other">其他物种</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="grid two-up">
+            <label>
+                <span>CSV/TSV 矩阵方向</span>
+                <select name="csv_orientation">
+                    <option value="cells_by_rows">细胞为行，基因为列</option>
+                    <option value="genes_by_rows">基因为行，细胞为列</option>
+                </select>
+            </label>
+            <label>
+                <span>组织或样本背景</span>
+                <input type="text" name="tissue_context" placeholder="例如：PBMC、肿瘤、肺、脑">
+            </label>
+        </div>
+
+        <details class="advanced-options">
+            <summary>高级参数和参考模型</summary>
+            <div class="grid two-up">
+                <label>
+                    <span>参考注释模型</span>
+                    <select name="celltypist_model">
+                        <option value="auto">自动选择</option>
+                        <option value="none">不运行 CellTypist</option>
+                        <option value="Immune_All_Low.pkl">人类免疫：Immune_All_Low</option>
+                        <option value="Immune_All_High.pkl">人类免疫：Immune_All_High</option>
+                        <option value="Human_Lung_Atlas.pkl">人类肺：Human_Lung_Atlas</option>
+                        <option value="Mouse_Whole_Brain.pkl">小鼠全脑：Mouse_Whole_Brain</option>
+                        <option value="Developing_Mouse_Brain.pkl">小鼠发育脑：Developing_Mouse_Brain</option>
+                    </select>
+                </label>
+                <label>
+                    <span>Leiden 聚类分辨率</span>
+                    <input type="number" step="0.1" min="0.1" max="5" name="leiden_resolution" value="{{ default_params.leiden_resolution }}">
+                </label>
+            </div>
+            <div class="grid four-up">
+                <label>
+                    <span>最少基因数/细胞</span>
+                    <input type="number" min="0" name="min_genes" value="{{ default_params.min_genes }}">
+                </label>
+                <label>
+                    <span>最少细胞数/基因</span>
+                    <input type="number" min="0" name="min_cells" value="{{ default_params.min_cells }}">
+                </label>
+                <label>
+                    <span>高变基因数量</span>
+                    <input type="number" min="200" name="n_top_genes" value="{{ default_params.n_top_genes }}">
+                </label>
+                <label>
+                    <span>邻居数量</span>
+                    <input type="number" min="5" name="n_neighbors" value="{{ default_params.n_neighbors }}">
+                </label>
+            </div>
+            <div class="grid four-up">
+                <label>
+                    <span>PCA 主成分</span>
+                    <input type="number" min="5" name="n_pcs" value="{{ default_params.n_pcs }}">
+                </label>
+                <label>
+                    <span>TEMPO 条件列</span>
+                    <input type="text" name="tempo_condition_column" value="{{ default_params.tempo_condition_column }}" placeholder="auto / condition">
+                </label>
+                <label>
+                    <span>TEMPO 细胞周期列</span>
+                    <input type="text" name="tempo_cell_cycle_column" value="{{ default_params.tempo_cell_cycle_column }}" placeholder="auto / cell_cycle">
+                </label>
+                <label>
+                    <span>TEMPO 空间坐标</span>
+                    <input type="text" name="tempo_spatial_key" value="{{ default_params.tempo_spatial_key }}" placeholder="auto / spatial_xyz">
+                </label>
+            </div>
+            <input type="hidden" name="tempo_perturbation_column" value="{{ default_params.tempo_perturbation_column }}">
+        </details>
+
+        <button class="primary-button" type="submit">上传并分析单细胞数据</button>
+    </form>
+</details>
+
+<details id="proteomics-card" class="card simple-analysis-card">
+    <summary>
+        <span>02</span>
+        <div>
+            <strong>蛋白质组</strong>
+            <small>上传蛋白强度矩阵，输出 PCA、热图、差异蛋白和火山图。</small>
+        </div>
+    </summary>
+
+    <form id="proteomics-form" class="analysis-form compact-form" action="{{ url_for('analyze_proteomics') }}" method="post" enctype="multipart/form-data">
+        <label class="upload-dropzone" for="protein-matrix">
+            <input id="protein-matrix" name="matrix" type="file" required accept=".csv,.tsv,.txt,.xlsx">
+            <span class="upload-title">选择蛋白质组矩阵</span>
+            <span class="upload-subtitle" data-file-label for="protein-matrix">支持：csv、tsv、txt、xlsx</span>
+        </label>
+
+        <div class="simple-presets">
+            {% for preset in smart_presets.proteomics %}
+            <button type="button" class="preset-button" data-preset-target="proteomics-form" data-preset-values='{{ preset["values"]|tojson }}'>
+                <strong>{{ preset.name }}</strong>
+                <span>{{ preset.description }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="grid two-up">
+            <label class="upload-dropzone compact-upload" for="protein-metadata">
+                <input id="protein-metadata" name="metadata" type="file" accept=".csv,.tsv,.txt,.xlsx">
+                <span class="upload-title">可选：样本分组表</span>
+                <span class="upload-subtitle" data-file-label for="protein-metadata">建议包含 sample 和 group 两列</span>
+            </label>
+            <label>
+                <span>矩阵方向</span>
+                <select name="matrix_orientation">
+                    <option value="proteins_by_rows">蛋白为行，样本为列</option>
+                    <option value="samples_by_rows">样本为行，蛋白为列</option>
+                </select>
+            </label>
+        </div>
+
+        <details class="advanced-options">
+            <summary>高级参数</summary>
+            <div class="grid four-up">
+                <label>
+                    <span>对数转换</span>
+                    <select name="log_transform">
+                        <option value="auto">自动判断</option>
+                        <option value="log2">强制 log2(x+1)</option>
+                        <option value="none">不转换</option>
+                    </select>
+                </label>
+                <label>
+                    <span>最低有效样本比例</span>
+                    <input type="number" step="0.05" min="0.1" max="1" name="min_valid_fraction" value="{{ proteomics_defaults.min_valid_fraction }}">
+                </label>
+                <label>
+                    <span>可变蛋白数量</span>
+                    <input type="number" min="10" max="300" name="top_variable_proteins" value="{{ proteomics_defaults.top_variable_proteins }}">
+                </label>
+                <label>
+                    <span>分组列名</span>
+                    <input type="text" name="group_column" value="{{ proteomics_defaults.group_column }}">
+                </label>
+            </div>
+        </details>
+
+        <button class="primary-button" type="submit">上传并分析蛋白质组</button>
+    </form>
+</details>
+
+<details id="imaging-card" class="card simple-analysis-card">
+    <summary>
+        <span>03</span>
+        <div>
+            <strong>荧光图像形态学</strong>
+            <small>上传显微图像，输出分割、形态特征、marker 阳性和聚类。</small>
+        </div>
+    </summary>
+
+    <form id="imaging-form" class="analysis-form compact-form" action="{{ url_for('analyze_imaging') }}" method="post" enctype="multipart/form-data">
+        <label class="upload-dropzone" for="image-data">
+            <input id="image-data" name="image_data" type="file" required accept=".tif,.tiff,.png,.jpg,.jpeg,.zip">
+            <span class="upload-title">选择荧光图像或 ZIP</span>
+            <span class="upload-subtitle" data-file-label for="image-data">支持：tif、tiff、png、jpg、jpeg、zip</span>
+        </label>
+
+        <div class="simple-presets">
+            {% for preset in smart_presets.imaging %}
+            <button type="button" class="preset-button" data-preset-target="imaging-form" data-preset-values='{{ preset["values"]|tojson }}'>
+                <strong>{{ preset.name }}</strong>
+                <span>{{ preset.description }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="grid two-up">
+            <label>
+                <span>通道名称</span>
+                <input type="text" name="channel_names" value="{{ imaging_defaults.channel_names }}" placeholder="例如：DAPI,CD3,CD68,EPCAM">
+            </label>
+            <label>
+                <span>分割通道编号</span>
+                <input type="number" min="0" name="segmentation_channel" value="{{ imaging_defaults.segmentation_channel }}">
+            </label>
+        </div>
+
+        <details class="advanced-options">
+            <summary>高级参数</summary>
+            <div class="grid three-up">
+                <label>
+                    <span>Marker 阳性分位数</span>
+                    <input type="number" min="50" max="95" step="1" name="marker_threshold_percentile" value="{{ imaging_defaults.marker_threshold_percentile }}">
+                </label>
+                <label>
+                    <span>最小目标面积</span>
+                    <input type="number" min="10" name="min_object_area" value="{{ imaging_defaults.min_object_area }}">
+                </label>
+                <label>
+                    <span>形态 cluster 数</span>
+                    <input type="number" min="1" max="12" name="n_clusters" value="{{ imaging_defaults.n_clusters }}">
+                </label>
+            </div>
+        </details>
+
+        <button class="primary-button" type="submit">上传并分析荧光图像</button>
+    </form>
+</details>
+
+</details>
+
+<section class="card simple-guide">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">结果会给你什么</p>
+            <h2>先给一版能看的结果，再慢慢变精细。</h2>
+        </div>
+    </div>
+    <div class="grid three-up">
+        <article class="note-card good">
+            <h3>图</h3>
+            <p>UMAP、PCA、热图、火山图、分割图这些会自动生成。</p>
+        </article>
+        <article class="note-card">
+            <h3>表</h3>
+            <p>marker、细胞元数据、差异蛋白、图像目标特征等会导出为 CSV。</p>
+        </article>
+        <article class="note-card caution">
+            <h3>解释</h3>
+            <p>网站会给候选解释，但最终论文结论要结合 marker、实验设计和文献确认。</p>
+        </article>
+    </div>
+</section>
+{% endblock %}

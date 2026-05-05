@@ -1,0 +1,15 @@
+﻿__pycache__/
+*.pyc
+.env
+.venv/
+scrna_studio_data/uploads/
+scrna_studio_data/runs/
+scrna_studio_data/agent_training/
+*.zip
+*.h5ad
+*.h5
+*.loom
+*.rar
+*.7z
+*.tif
+*.tiff

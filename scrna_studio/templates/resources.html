@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="results-hero">
+    <div>
+        <p class="eyebrow">公共注释资源库</p>
+        <h1>把可用于注释、复核和解释的权威资源集中放在这里。</h1>
+        <p class="muted">
+            当前收录 {{ resource_summary.total }} 个资源入口。大型公共数据库不会被整库下载到本地，而是以可追溯链接和用途说明接入网站，避免版本失控和本地空间爆炸。
+        </p>
+    </div>
+    <a class="ghost-button" href="{{ url_for('analysis_page') }}">返回分析页面</a>
+</section>
+
+<section class="grid metric-grid">
+    {% for category in resource_summary.categories %}
+    <article class="metric-card">
+        <span>{{ category.name }}</span>
+        <strong>{{ category.count }}</strong>
+        <small>个资源</small>
+    </article>
+    {% endfor %}
+</section>
+
+{% for category, resources in resource_groups.items() %}
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">资源分类</p>
+            <h2>{{ category }}</h2>
+        </div>
+    </div>
+    <div class="resource-grid">
+        {% for item in resources %}
+        <article class="resource-card">
+            <div>
+                <strong>{{ item.name }}</strong>
+                <p>{{ item.scope }}</p>
+            </div>
+            <p class="muted">{{ item.usage }}</p>
+            <a href="{{ item.url }}" target="_blank" rel="noreferrer">打开官方资源</a>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endfor %}
+{% endblock %}

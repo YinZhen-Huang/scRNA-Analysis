@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="results-hero">
+    <div>
+        <p class="eyebrow">任务历史</p>
+        <h1>之前跑过的分析，都放在这里。</h1>
+        <p class="muted">
+            我会把每次上传、参数和结果入口留下来。这样你不用记 job id，也不用在文件夹里翻来翻去。
+        </p>
+    </div>
+    <a class="primary-button" href="{{ url_for('analysis_page') }}">继续上传新数据</a>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">Run history</p>
+            <h2>最近 {{ jobs|length }} 次运行</h2>
+        </div>
+        <p class="muted">绿色是已完成，蓝色是运行中，红色是失败。点进去可以继续看流程或结果。</p>
+    </div>
+
+    {% if jobs %}
+    <div class="history-list">
+        {% for item in jobs %}
+        <article class="history-card status-{{ item.status }}">
+            <div>
+                <span class="status-chip status-{{ item.status }}">{{ item.status }}</span>
+                <h3>{{ item.analysis_label }} · {{ item.job_id }}</h3>
+                <p class="muted">{{ item.filename }}</p>
+            </div>
+            <div class="history-meta">
+                <span>{{ item.summary_hint }}</span>
+                <span>进度 {{ item.progress }}%</span>
+                <span>{{ item.updated_at[:19].replace("T", " ") }}</span>
+            </div>
+            <div class="history-actions">
+                <a class="ghost-button" href="{{ url_for('job_status_page', job_id=item.job_id) }}">查看流程</a>
+                {% if item.status == "completed" %}
+                <a class="primary-button" href="{{ url_for('results_page', job_id=item.job_id) }}">打开结果</a>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <strong>还没有历史任务。</strong>
+        <p>上传一个数据集后，这里会自动出现记录。</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
