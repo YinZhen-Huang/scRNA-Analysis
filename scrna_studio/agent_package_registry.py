@@ -15,7 +15,7 @@ AGENT_PACKAGES: list[dict[str, Any]] = [
         "name": "nature-skills",
         "source": "https://github.com/Yuan1z0825/nature-skills",
         "local_path": str(AGENT_PACKAGE_ROOT / "nature-skills"),
-        "status": "cloned_to_d_drive",
+        "status": "installed_in_agent",
         "agent_role": "为 Agent 的论文级绘图、图注组织、数据可用性说明和文献汇报提供规则库。优先使用 nature-figure 辅助生成可编辑 SVG 和 300 dpi PNG。",
         "call_policy": "作为绘图与写作规则库调用，不直接替代统计分析；正式发文章前仍要人工核对图注、统计检验和期刊格式。",
     },
@@ -85,7 +85,7 @@ def package_summary() -> dict[str, Any]:
         "ready": sum(
             1
             for item in AGENT_PACKAGES
-            if item["status"] in {"cloned_to_d_drive", "mirrored_reference", "priority_module_configured", "curated_reference_pool"}
+            if item["status"] in {"installed_in_agent", "cloned_to_d_drive", "mirrored_reference", "priority_module_configured", "curated_reference_pool"}
         ),
         "needs_auth": sum(1 for item in AGENT_PACKAGES if "required" in item["status"] or "needed" in item["status"]),
         "d_drive_root": str(AGENT_PACKAGE_ROOT),

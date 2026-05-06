@@ -16,6 +16,7 @@ from .desktop_export import attach_desktop_bundle
 from .imaging import ImagingOptions, _run_imaging
 from .jobs import JobStore, utc_now
 from .literature_explainer import attach_literature_interpretation
+from .nature_skills_bridge import attach_nature_figure_guidance
 from .proteomics import ProteomicsOptions, _run_proteomics
 from .quality_memory import apply_scrna_parameter_policy
 
@@ -149,6 +150,7 @@ def _run_agent(
     ]
     (artifacts_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     summary, artifacts = attach_literature_interpretation(job_store, job_id, summary, artifacts)
+    summary, artifacts = attach_nature_figure_guidance(job_store, job_id, summary, artifacts)
     summary, artifacts = attach_desktop_bundle(job_store, job_id, summary, artifacts)
     return summary, artifacts
 

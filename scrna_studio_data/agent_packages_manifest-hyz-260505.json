@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-05-05T12:16:00+08:00",
+  "generated_at": "2026-05-06T08:18:59+08:00",
   "summary": {
     "total": 6,
     "ready": 4,
@@ -12,7 +12,7 @@
       "name": "nature-skills",
       "source": "https://github.com/Yuan1z0825/nature-skills",
       "local_path": "D:\\14090\\agent_packages\\nature-skills",
-      "status": "cloned_to_d_drive",
+      "status": "installed_in_agent",
       "agent_role": "为 Agent 的论文级绘图、图注组织、数据可用性说明和文献汇报提供规则库。优先使用 nature-figure 辅助生成可编辑 SVG 和 300 dpi PNG。",
       "call_policy": "作为绘图与写作规则库调用，不直接替代统计分析；正式发文章前仍要人工核对图注、统计检验和期刊格式。"
     },
